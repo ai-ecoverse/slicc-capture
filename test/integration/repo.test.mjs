@@ -41,7 +41,13 @@ describe('the repository', () => {
     const [major, minor] = pkg.devDependencies['@ai-ecoverse/slicc-shared-web']
       .split('.')
       .map(Number);
-    assert.ok(major === 2 && minor >= 12, 'windows-test needs slicc-shared-web 2.12.0 or later');
+    assert.ok(
+      major > 3 || (major === 3 && minor >= 1),
+      'semantic-release 26 needs the release job on Node 26.13, from slicc-shared-web 3.1.0'
+    );
+    assert.doesNotMatch(ci, /node-version/);
+    const releaser = JSON.parse(read('node_modules/semantic-release/package.json'));
+    assert.equal(releaser.engines.node, '>=26.13');
   });
 
   it('pins every devDependency exactly', () => {
@@ -133,8 +139,9 @@ describe('the repository', () => {
       encoding: 'utf8',
     });
     assert.equal(pack.status, 0, pack.stderr);
-    const files = JSON.parse(pack.stdout)[0]
-      .files.map((file) => file.path)
+    const packed = JSON.parse(pack.stdout);
+    const files = (Array.isArray(packed) ? packed : Object.values(packed))[0].files
+      .map((file) => file.path)
       .sort();
     const shipped = (pkg.files ?? []).flatMap((dir) =>
       readdirSync(join(root, dir)).map((name) => `${dir}/${name}`)
