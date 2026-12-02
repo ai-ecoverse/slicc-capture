@@ -38,12 +38,11 @@ describe('the repository', () => {
       pkg.scripts['test:windows'],
       /^node --test --test-concurrency=1 .* test\/integration\/host\.test\.mjs test\/integration\/windows\.test\.mjs$/
     );
-    const [major, minor] = pkg.devDependencies['@ai-ecoverse/slicc-shared-web']
-      .split('.')
-      .map(Number);
+    const shared = pkg.devDependencies['@ai-ecoverse/slicc-shared-web'].split('.').map(Number);
+    const floor = [3, 3, 2];
     assert.ok(
-      major > 3 || (major === 3 && minor >= 1),
-      'semantic-release 26 needs the release job on Node 26.13, from slicc-shared-web 3.1.0'
+      shared.reduce((sign, part, i) => sign || Math.sign(part - floor[i]), 0) >= 0,
+      'the release job runs semantic-release 26 on Node 26.13, and every pull request gets both reviewers, from slicc-shared-web 3.3.2'
     );
     assert.doesNotMatch(ci, /node-version/);
     const releaser = JSON.parse(read('node_modules/semantic-release/package.json'));
