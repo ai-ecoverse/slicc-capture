@@ -26,6 +26,7 @@ jobs:
       AWS_BEARER_TOKEN_BEDROCK: ${{ secrets.AWS_BEARER_TOKEN_BEDROCK }}
     with:
       test-glob: test/integration/*.test.mjs
+      test-model: select
       shards: 1
       windows-test: npm run test:windows
       review-prompt: |
