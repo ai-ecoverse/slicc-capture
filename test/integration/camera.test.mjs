@@ -325,6 +325,18 @@ describe('capture.camera, a still', () => {
     assert.match(result.stderr, /^cat: \/dev\/embedder: no camera or microphone\n/);
   });
 
+  it('says that no picture came when the camera gives none in time', async () => {
+    const state = setup({ patience: 100 });
+    state.grab = () => Promise.reject();
+    const result = await ask({ warmup: 0 });
+    assert.deepEqual(result, {
+      status: 0,
+      stdout: '1\n',
+      stderr: 'cat: /dev/embedder: the camera sent no picture\ncat: -: I/O error\n',
+    });
+    assert.equal(state.streams[0].tracks[0].stops, 1);
+  });
+
   it('stops the camera when the frame fails, and when the request is aborted', async () => {
     let state = setup();
     state.grab = async () => {

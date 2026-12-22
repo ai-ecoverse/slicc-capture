@@ -390,6 +390,110 @@ describe('the page module', () => {
     assert.deepEqual(stopped(state), [1, 1]);
   });
 
+  const grabbing = (state, grabFrame, overrides = {}) => {
+    const { ImageCapture } = state.env;
+    state.grabs = 0;
+    state.page = create({
+      ...state.env,
+      ...overrides,
+      ImageCapture: class extends ImageCapture {
+        grabFrame() {
+          state.grabs += 1;
+          return grabFrame(state, () => super.grabFrame());
+        }
+      },
+    });
+    return state;
+  };
+
+  it('grabs again when grabFrame rejects with nothing, and captures the frame that comes', async () => {
+    const state = grabbing(setup(), ({ grabs }, frame) => (grabs < 3 ? Promise.reject() : frame()));
+    const result = await sh('screencapture f.png');
+    assert.deepEqual(result, {
+      status: 0,
+      stdout: 'captured 0 KB to f.png\n',
+      stderr: picker,
+    });
+    assert.equal((await shot()).options.type, 'image/png');
+    assert.equal(state.grabs, 3);
+    assert.deepEqual(
+      state.frames.map((frame) => frame.closed),
+      [1]
+    );
+    assert.deepEqual(stopped(state), [1, 1]);
+  });
+
+  it('says that no picture came when grabFrame gives none in time, and closes one that comes later', async () => {
+    let arrived;
+    const late = new Promise((resolve) => {
+      arrived = resolve;
+    });
+    const cases = [
+      [350, () => Promise.reject(), (state) => assert.ok(state.grabs > 1, `${state.grabs} grabs`)],
+      [
+        100,
+        (_, frame) =>
+          new Promise((resolve) => {
+            setTimeout(() => {
+              resolve(frame());
+              setTimeout(arrived, 50);
+            }, 300);
+          }),
+        async (state) => {
+          await late;
+          assert.equal(state.grabs, 1);
+          assert.deepEqual(
+            state.frames.map((frame) => frame.closed),
+            [1]
+          );
+        },
+      ],
+    ];
+    for (const [patience, grabFrame, check] of cases) {
+      const state = grabbing(setup(), grabFrame, { patience });
+      const result = await sh(
+        'rm -f f.png; screencapture f.png; echo "$?"; test -e f.png || echo none'
+      );
+      assert.equal(result.stdout, '1\nnone\n');
+      assert.equal(
+        result.stderr,
+        `${picker}screencapture: the shared tab, window or screen sent no picture\n`
+      );
+      await check(state);
+      assert.deepEqual(stopped(state), [1, 1]);
+    }
+  });
+
+  it('stops grabbing as soon as the user ends the share', async () => {
+    const state = grabbing(setup(), ({ grabs, streams }) => {
+      if (grabs === 2) {
+        const [track] = streams[0].tracks;
+        track.stop();
+        track.dispatchEvent(new Event('ended'));
+      }
+      return Promise.reject();
+    });
+    const result = await sh('screencapture f.png');
+    assert.deepEqual(result, {
+      status: 1,
+      stdout: '',
+      stderr: `${picker}screencapture: user cancelled, permission denied, or the surface is protected\n`,
+    });
+    assert.equal(state.grabs, 2);
+    assert.deepEqual(stopped(state), [2, 1]);
+  });
+
+  it('does not grab again when grabFrame says why it failed', async () => {
+    const state = grabbing(setup(), async () => {
+      throw refusal('InvalidStateError', 'the track is in an invalid state');
+    });
+    const result = await sh('screencapture f.png');
+    assert.equal(result.status, 1);
+    assert.equal(result.stderr, `${picker}screencapture: the track is in an invalid state\n`);
+    assert.equal(state.grabs, 1);
+    assert.deepEqual(stopped(state), [1, 1]);
+  });
+
   it('falls back to a video element without ImageCapture', async () => {
     const videos = [];
     const document = {
