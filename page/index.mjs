@@ -12,6 +12,7 @@ const surfaces = ['monitor', 'window', 'browser'];
 const unsupported = 'screen capture is not supported in this browser';
 const blind = 'camera capture is not supported in this browser';
 const longest = 2147483;
+const pause = 100;
 const ids = /^[\w+/=.-]{1,256}$/;
 const unprintable = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
 const pseudo = ['default', 'communications'];
@@ -173,20 +174,42 @@ async function ask(source, constraints, signal, timeout) {
   }
 }
 
-async function grab(stream, track, env, signal) {
+async function snap(capture, signal) {
+  const pending = Promise.resolve(capture.grabFrame());
+  try {
+    return await race(pending, signal);
+  } catch (error) {
+    pending.then(
+      (late) => late?.close?.(),
+      () => {}
+    );
+    if (error === undefined) return null;
+    throw error;
+  }
+}
+
+async function still(capture, signal, patience, dark) {
+  const late = new AbortController();
+  const timer = setTimeout(() => late.abort(), patience);
+  const either = AbortSignal.any([signal, late.signal]);
+  try {
+    for (;;) {
+      const bitmap = await snap(capture, either);
+      if (bitmap) return bitmap;
+      await sleep(pause, either);
+    }
+  } catch (error) {
+    if (late.signal.aborted && !signal.aborted) throw fail('TimeoutError', dark);
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function grab(stream, track, env, signal, patience, dark) {
   const ImageCapture = env('ImageCapture');
   if (ImageCapture) {
-    const pending = Promise.resolve(new ImageCapture(track).grabFrame());
-    let bitmap;
-    try {
-      bitmap = await race(pending, signal);
-    } catch (error) {
-      pending.then(
-        (late) => late?.close?.(),
-        () => {}
-      );
-      throw error;
-    }
+    const bitmap = await still(new ImageCapture(track), signal, patience, dark);
     return {
       source: bitmap,
       width: bitmap.width,
@@ -406,6 +429,7 @@ async function list(devices, env, signal) {
 export function create(overrides = {}) {
   const env = (name) => (name in overrides ? overrides[name] : globalThis[name]);
   const timeout = overrides.timeout ?? 300000;
+  const patience = overrides.patience ?? 10000;
 
   async function shoot(request, open, words, { signal, progress, userMedia }) {
     const local = new AbortController();
@@ -437,7 +461,7 @@ export function create(overrides = {}) {
         keep = true;
         return reply;
       }
-      frame = await grab(stream, track, env, local.signal);
+      frame = await grab(stream, track, env, local.signal, patience, words.dark);
       return await encode(frame, request, env, local.signal);
     } finally {
       signal.removeEventListener('abort', forward);
@@ -460,7 +484,11 @@ export function create(overrides = {}) {
       context.progress('waiting for the picker…');
       return ask(context.display, request.constraints, signal, timeout);
     };
-    const words = { missing: 'the capture has no video track', stopped: 'the capture was stopped' };
+    const words = {
+      missing: 'the capture has no video track',
+      stopped: 'the capture was stopped',
+      dark: 'the shared tab, window or screen sent no picture',
+    };
     return shoot(request, open, words, context);
   }
 
@@ -480,7 +508,11 @@ export function create(overrides = {}) {
     return shoot(
       request,
       open,
-      { missing: 'no camera', stopped: 'the camera was stopped' },
+      {
+        missing: 'no camera',
+        stopped: 'the camera was stopped',
+        dark: 'the camera sent no picture',
+      },
       context
     );
   }
