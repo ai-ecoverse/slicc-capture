@@ -62,7 +62,7 @@ The options you'll use most:
 - **`-P`:** prints a line `<img:<path>>`, which [slicc-agent](https://github.com/ai-ecoverse/slicc-agent#use) 7.7.0 or later replaces with the image in the tool result. Without a file, the image goes to a new file in `$TMPDIR` (or `/tmp`), which is left there for the agent.
 - **Videos:** WebM or MP4, by the extension or `-t` (a `.mov` is an MP4). A recording stops after `-V` seconds, on **Stop sharing**, or on ^C, and keeps what was recorded. `-A`, `-g` and `-G` need `-v`; the microphone needs the page's permission.
 - **Hints:** `-m`, `-D`, `-w`, `-W` and `-J window` ask the picker to offer a screen or a window first, but you still pick.
-- **Exit codes:** 1 when the capture fails (you cancelled, the surface is protected, the picker timed out after 5 minutes, or what you shared sent no picture). 2 for a usage error or an option SLICC doesn't support. `128 + n` when a signal arrives before anything was captured.
+- **Exit codes:** 1 when the capture fails, with SLICC's or the browser's reason on stderr when there is one (you cancelled, the surface is protected, the picker timed out after 5 minutes, or what you shared sent no picture). 2 for a usage error or an option SLICC doesn't support. `128 + n` when a signal arrives before anything was captured.
 
 ### Options
 
