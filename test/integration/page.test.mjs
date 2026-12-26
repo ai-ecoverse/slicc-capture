@@ -309,7 +309,7 @@ describe('the page module', () => {
       status: 1,
       stdout: '',
       stderr:
-        'screencapture: waiting for the picker…\nscreencapture: waiting 30 s…\nscreencapture: user cancelled, permission denied, or the surface is protected\n',
+        'screencapture: waiting for the picker…\nscreencapture: waiting 30 s…\nscreencapture: the capture was stopped\n',
     });
     assert.deepEqual(stopped(state), [2, 1]);
   });
@@ -330,7 +330,7 @@ describe('the page module', () => {
             throw refusal('AbortError', 'the prompt was withdrawn');
           };
         },
-        'user cancelled, permission denied, or the surface is protected',
+        'the prompt was withdrawn',
       ],
       [
         (state) => {
@@ -477,7 +477,7 @@ describe('the page module', () => {
     assert.deepEqual(result, {
       status: 1,
       stdout: '',
-      stderr: `${picker}screencapture: user cancelled, permission denied, or the surface is protected\n`,
+      stderr: `${picker}screencapture: the capture was stopped\n`,
     });
     assert.equal(state.grabs, 2);
     assert.deepEqual(stopped(state), [2, 1]);
@@ -765,10 +765,7 @@ describe('the page module recording', () => {
     };
     const result = await sh('screencapture -v -g v.webm');
     assert.equal(result.status, 1);
-    assert.match(
-      result.stderr,
-      /user cancelled, permission denied, or the surface is protected\n$/
-    );
+    assert.match(result.stderr, /screencapture: no microphone\n$/);
     assert.deepEqual(stopped(state), [1, 1]);
     assert.equal(state.tape.recorders.length, 0);
   });

@@ -287,9 +287,19 @@ describe('on the kernel', () => {
         'user cancelled, permission denied, or the surface is protected',
       ],
       [
-        refusal('AbortError', 'the prompt was dismissed'),
+        refusal('NotAllowedError', 'Permission denied'),
         'user cancelled, permission denied, or the surface is protected',
       ],
+      [
+        refusal('NotAllowedError', ''),
+        'user cancelled, permission denied, or the surface is protected',
+      ],
+      [
+        refusal('NotAllowedError', "screen capture is off in SLICC's settings"),
+        "screen capture is off in SLICC's settings",
+      ],
+      [refusal('NotAllowedError', 'Permission denied by system'), 'Permission denied by system'],
+      [refusal('AbortError', 'the prompt was dismissed'), 'the prompt was dismissed'],
       [
         refusal('NotSupportedError', 'screen capture is not supported in this browser'),
         'screen capture is not supported in this browser',

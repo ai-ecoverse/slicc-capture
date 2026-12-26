@@ -222,7 +222,13 @@ refused() {
     "Not supported") die "browser APIs are unavailable in this environment" ;;
   esac
   case $errno in
-    "Permission denied") die "user cancelled, permission denied, or the surface is protected" ;;
+    "Permission denied")
+      case $message in
+        "" | "Permission denied" | "Permission denied by user")
+          die "user cancelled, permission denied, or the surface is protected"
+          ;;
+      esac
+      ;;
     "Not supported") die "${message:-screen capture is not supported in this browser}" ;;
   esac
   die "$(because)"
