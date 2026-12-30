@@ -1,5 +1,7 @@
 # slicc-capture
 
+![Sliccy, a felt ice-cream cone, photographs a browser window in a bow tie with an old plate camera](https://raw.githubusercontent.com/ai-ecoverse/slicc-capture/main/docs/hero.webp)
+
 Screenshots and screen recordings for SLICC, with the options of macOS's `screencapture(1)`. In SLICC, `screencapture` asks you to pick a screen, window or tab in Chrome's picker. It then saves a PNG, JPEG or WebP, copies the image to the clipboard (`-c`), shows it to the agent inline (`-P`), or records a WebM or MP4 video (`-v`, `-V`).
 
 `sccapture` is the same command under a name that works everywhere. In SLICC it is `screencapture`. On macOS, Linux and Windows it hands off to the platform's own screenshot tool (see [On a host](#on-a-host)), and it never shadows the host's own `screencapture`.
